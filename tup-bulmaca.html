@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tüp Bulmaca</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+:root{
+  --bg:#1b1533;--bg-2:#241c42;--panel:#2c2350;--panel-line:#443768;
+  --fg:#f1ecff;--fg-dim:#a99bd6;--fg-faint:#6e5f99;
+  --accent:#ffb84d;--accent-ink:#3a2200;--good:#5fd88a;--tube-glass:#382e5c;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:radial-gradient(ellipse 120% 80% at 50% -10%, var(--bg-2), var(--bg));
+  color:var(--fg);margin:0;font-family:'Baloo 2','Segoe UI',sans-serif;min-height:100dvh;
+}
+#app{max-width:640px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
+
+/* --- HUD --- */
+.hud{
+  position:sticky;top:env(safe-area-inset-top,0px);z-index:6;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 20px 12px;gap:12px;
+  background:linear-gradient(var(--bg) 82%, transparent);
+}
+.hud-level{font-weight:800;font-size:1.15rem;letter-spacing:.01em}
+.hud-level .num{color:var(--accent)}
+.hud-stats{display:flex;gap:14px;align-items:baseline}
+.hud-stat{font-family:'JetBrains Mono',monospace;font-size:.82rem;color:var(--fg-dim)}
+.hud-stat b{color:var(--fg);font-weight:600}
+
+/* --- play area --- */
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:16px 16px 8px}
+.tubes{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;max-width:560px}
+.tube-slot{display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;background:none;border:none;padding:6px;font:inherit;color:inherit}
+.tube{
+  width:52px;border-radius:10px 10px 16px 16px;
+  background:var(--tube-glass);border:2px solid var(--panel-line);
+  display:flex;flex-direction:column-reverse;
+  padding:4px;gap:3px;
+  transition:border-color .15s,transform .15s,box-shadow .15s;
+  position:relative;
+}
+.tube-slot.selected .tube{border-color:var(--accent);transform:translateY(-6px);box-shadow:0 10px 20px -8px rgba(255,184,77,.45)}
+.tube-slot:not(.selected):hover .tube{border-color:var(--fg-dim)}
+.cell{width:100%;aspect-ratio:1.4/1;border-radius:5px;flex-shrink:0}
+.cell.empty{background:transparent}
+.tube-label{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--fg-faint)}
+
+/* --- actions --- */
+.actions{display:flex;gap:10px;padding:14px 20px calc(18px + env(safe-area-inset-bottom,0px));justify-content:center;flex-wrap:wrap}
+.btn{
+  font-family:'Baloo 2',sans-serif;font-weight:700;font-size:.92rem;
+  border-radius:10px;padding:11px 18px;cursor:pointer;
+  background:var(--panel);color:var(--fg);border:1px solid var(--panel-line);
+}
+.btn:hover{border-color:var(--fg-dim)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.06)}
+
+/* --- win overlay --- */
+.overlay{
+  position:fixed;inset:0;background:rgba(15,10,30,.72);backdrop-filter:blur(3px);
+  display:flex;align-items:center;justify-content:center;padding:20px;z-index:20;
+}
+.win-card{
+  background:var(--panel);border:1px solid var(--panel-line);border-radius:18px;
+  padding:32px 28px;max-width:360px;width:100%;text-align:center;
+}
+.win-card h2{margin:0 0 6px;font-size:1.5rem;color:var(--good)}
+.win-card p{margin:0 0 20px;color:var(--fg-dim);font-size:.92rem}
+.win-stats{font-family:'JetBrains Mono',monospace;font-size:.82rem;color:var(--fg-dim);margin-bottom:22px}
+.win-stats b{color:var(--fg)}
+
+/* --- level grid --- */
+.sheet{
+  position:fixed;inset:0;background:rgba(15,10,30,.72);backdrop-filter:blur(3px);
+  display:flex;align-items:flex-end;justify-content:center;z-index:20;
+}
+.sheet-card{
+  background:var(--bg-2);border-top:1px solid var(--panel-line);border-radius:20px 20px 0 0;
+  padding:20px 20px calc(24px + env(safe-area-inset-bottom,0px));max-width:640px;width:100%;
+  max-height:76dvh;overflow-y:auto;
+}
+.sheet-card h2{margin:0 0 14px;font-size:1.1rem}
+.level-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:10px}
+.level-cell{
+  aspect-ratio:1;border-radius:10px;border:1px solid var(--panel-line);background:var(--panel);
+  display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;
+  font-weight:600;font-size:.88rem;color:var(--fg);cursor:pointer;
+}
+.level-cell.current{border-color:var(--accent);color:var(--accent)}
+.level-cell.locked{opacity:.32;cursor:default}
+.sheet-close{margin-top:16px;width:100%}
+
+@media (prefers-reduced-motion:no-preference){
+  .win-card{animation:pop .22s cubic-bezier(.2,1.4,.4,1) both}
+  @keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+}
+</style></head><body>
+<div id="app"></div>
+
+<script>
+(function(){
+
+var COLORS = [
+  '#ff5d73', '#ffb84d', '#ffe45e', '#6fe38a',
+  '#4fd1c5', '#4e9bff', '#a07dff', '#ff7fd6'
+];
+var CAPACITY = 4;
+var PROGRESS_KEY = 'tupbulmaca_progress_v1';
+
+// ---------- deterministic level generation ----------
+// mulberry32: small seeded PRNG so "level 7" is the same puzzle for everyone.
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function difficultyFor(level){
+  var numColors = Math.min(3 + Math.floor((level - 1) / 2), COLORS.length);
+  var numEmpty = level < 4 ? 1 : 2;
+  var shuffles = 14 + level * 4;
+  if (shuffles > 80) shuffles = 80;
+  return { numColors: numColors, numEmpty: numEmpty, shuffles: shuffles };
+}
+
+function topRun(tube){
+  if (!tube.length) return { color: null, len: 0 };
+  var c = tube[tube.length - 1], n = 0;
+  for (var i = tube.length - 1; i >= 0 && tube[i] === c; i--) n++;
+  return { color: c, len: n };
+}
+
+function legalMoves(tubes){
+  var moves = [];
+  for (var i = 0; i < tubes.length; i++){
+    var run = topRun(tubes[i]);
+    if (!run.color) continue;
+    for (var j = 0; j < tubes.length; j++){
+      if (i === j) continue;
+      var to = tubes[j];
+      if (to.length >= CAPACITY) continue;
+      if (to.length > 0 && to[to.length - 1] !== run.color) continue;
+      moves.push([i, j]);
+    }
+  }
+  return moves;
+}
+
+function applyMove(tubes, from, to){
+  var run = topRun(tubes[from]);
+  var room = CAPACITY - tubes[to].length;
+  var amount = Math.min(run.len, room);
+  for (var k = 0; k < amount; k++) tubes[to].push(tubes[from].pop());
+}
+
+function isSolved(tubes){
+  return tubes.every(function(t){
+    if (!t.length) return true;
+    return t.every(function(c){ return c === t[0]; });
+  });
+}
+
+function stateKey(tubes){ return tubes.map(function(t){ return t.join(''); }).join('|'); }
+
+// DFS up to a node budget: confirms a candidate shuffle is actually solvable.
+function isSolvable(tubes, maxNodes){
+  var seen = new Set();
+  var stack = [tubes];
+  seen.add(stateKey(tubes));
+  var nodes = 0;
+  while (stack.length){
+    nodes++;
+    if (nodes > maxNodes) return false;
+    var t = stack.pop();
+    if (isSolved(t)) return true;
+    var moves = legalMoves(t);
+    for (var i = 0; i < moves.length; i++){
+      var nt = t.map(function(x){ return x.slice(); });
+      applyMove(nt, moves[i][0], moves[i][1]);
+      var k = stateKey(nt);
+      if (!seen.has(k)){ seen.add(k); stack.push(nt); }
+    }
+  }
+  return false;
+}
+
+// Move random-size top segments between tubes without requiring a color match,
+// then verify solvability and retry with another seed if needed.
+function genLevel(level){
+  var diff = difficultyFor(level);
+  var tubes;
+  for (var attempt = 0; attempt < 20; attempt++){
+    var rng = mulberry32(level * 104729 + 17 + attempt * 977);
+    tubes = [];
+    for (var c = 0; c < diff.numColors; c++){
+      var t = [];
+      for (var k = 0; k < CAPACITY; k++) t.push(COLORS[c]);
+      tubes.push(t);
+    }
+    for (var e = 0; e < diff.numEmpty; e++) tubes.push([]);
+
+    for (var s = 0; s < diff.shuffles; s++){
+      var fromCands = [];
+      for (var i = 0; i < tubes.length; i++) if (tubes[i].length > 0) fromCands.push(i);
+      if (!fromCands.length) break;
+      var from = fromCands[Math.floor(rng() * fromCands.length)];
+      var toCands = [];
+      for (var j = 0; j < tubes.length; j++) if (j !== from && tubes[j].length < CAPACITY) toCands.push(j);
+      if (!toCands.length) continue;
+      var to = toCands[Math.floor(rng() * toCands.length)];
+      var room = CAPACITY - tubes[to].length;
+      var maxK = Math.min(tubes[from].length, room);
+      var k2 = 1 + Math.floor(rng() * maxK);
+      for (var m = 0; m < k2; m++) tubes[to].push(tubes[from].pop());
+    }
+
+    if (isSolvable(tubes, 30000)) return tubes;
+  }
+  return tubes;
+}
+
+// ---------- progress ----------
+function loadProgress(){
+  try {
+    var raw = localStorage.getItem(PROGRESS_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e){}
+  return { maxUnlocked: 1 };
+}
+function saveProgress(p){
+  try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(p)); } catch(e){}
+}
+
+// ---------- state ----------
+var progress = loadProgress();
+var state = { level: 1, tubes: genLevel(1), selected: null, moves: 0, history: [], won: false, sheetOpen: false };
+
+function el(html){ var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
+
+function startLevel(n){
+  state.level = n;
+  state.tubes = genLevel(n);
+  state.selected = null;
+  state.moves = 0;
+  state.history = [];
+  state.won = false;
+  state.sheetOpen = false;
+  render();
+}
+
+function render(){
+  var app = document.getElementById('app');
+  app.innerHTML = '';
+  app.appendChild(renderHud());
+  app.appendChild(renderStage());
+  app.appendChild(renderActions());
+  if (state.won) app.appendChild(renderWin());
+  if (state.sheetOpen) app.appendChild(renderSheet());
+}
+
+function renderHud(){
+  return el(
+    '<div class="hud">'+
+      '<span class="hud-level">Seviye <span class="num">'+ state.level +'</span></span>'+
+      '<div class="hud-stats"><span class="hud-stat">hamle <b>'+ state.moves +'</b></span></div>'+
+    '</div>'
+  );
+}
+
+function renderStage(){
+  var stage = el('<div class="stage"></div>');
+  var tubesEl = el('<div class="tubes"></div>');
+  state.tubes.forEach(function(tube, idx){
+    var btn = el('<button class="tube-slot'+ (state.selected === idx ? ' selected' : '') +'" aria-label="Tüp '+ (idx + 1) +'"></button>');
+    var tubeEl = el('<div class="tube" style="height:'+ (CAPACITY * 30 + 8) +'px"></div>');
+    for (var slot = 0; slot < CAPACITY; slot++){
+      var color = tube[slot];
+      if (color) tubeEl.appendChild(el('<div class="cell" style="background:'+ color +'"></div>'));
+      else tubeEl.appendChild(el('<div class="cell empty"></div>'));
+    }
+    btn.appendChild(tubeEl);
+    btn.appendChild(el('<span class="tube-label">'+ (idx + 1) +'</span>'));
+    btn.onclick = function(){ onTubeClick(idx); };
+    tubesEl.appendChild(btn);
+  });
+  stage.appendChild(tubesEl);
+  return stage;
+}
+
+function renderActions(){
+  var wrap = el('<div class="actions"></div>');
+  var undoBtn = el('<button class="btn">Geri Al</button>');
+  undoBtn.disabled = state.history.length === 0;
+  undoBtn.onclick = undo;
+  var resetBtn = el('<button class="btn">Baştan</button>');
+  resetBtn.onclick = function(){ startLevel(state.level); };
+  var levelsBtn = el('<button class="btn">Seviyeler</button>');
+  levelsBtn.onclick = function(){ state.sheetOpen = true; render(); };
+  wrap.appendChild(undoBtn);
+  wrap.appendChild(resetBtn);
+  wrap.appendChild(levelsBtn);
+  return wrap;
+}
+
+function renderWin(){
+  var wrap = el(
+    '<div class="overlay"><div class="win-card">'+
+      '<h2>Çözüldü!</h2>'+
+      '<p>Tüm tüpler tek renge ayrıldı.</p>'+
+      '<div class="win-stats"><b>'+ state.moves +'</b> hamlede tamamlandı</div>'+
+    '</div></div>'
+  );
+  var nextBtn = el('<button class="btn primary" style="width:100%">Sonraki Seviye →</button>');
+  nextBtn.onclick = function(){ startLevel(state.level + 1); };
+  wrap.querySelector('.win-card').appendChild(nextBtn);
+  return wrap;
+}
+
+function renderSheet(){
+  var maxShow = Math.max(progress.maxUnlocked + 3, 12);
+  var wrap = el('<div class="sheet"></div>');
+  var card = el('<div class="sheet-card"><h2>Seviye Seç</h2></div>');
+  var grid = el('<div class="level-grid"></div>');
+  for (var n = 1; n <= maxShow; n++){
+    var locked = n > progress.maxUnlocked;
+    var cell = el('<button class="level-cell'+ (n === state.level ? ' current' : '') + (locked ? ' locked' : '') +'">'+ n +'</button>');
+    if (!locked) cell.onclick = function(nn){ return function(){ startLevel(nn); }; }(n);
+    else cell.disabled = true;
+    grid.appendChild(cell);
+  }
+  card.appendChild(grid);
+  var closeBtn = el('<button class="btn sheet-close">Kapat</button>');
+  closeBtn.onclick = function(){ state.sheetOpen = false; render(); };
+  card.appendChild(closeBtn);
+  wrap.appendChild(card);
+  wrap.onclick = function(e){ if (e.target === wrap){ state.sheetOpen = false; render(); } };
+  return wrap;
+}
+
+function onTubeClick(idx){
+  if (state.won) return;
+  if (state.selected === null){
+    if (state.tubes[idx].length === 0) return;
+    state.selected = idx;
+    render();
+    return;
+  }
+  if (state.selected === idx){
+    state.selected = null;
+    render();
+    return;
+  }
+  var from = state.selected, to = idx;
+  var run = topRun(state.tubes[from]);
+  var target = state.tubes[to];
+  var legal = run.color && target.length < CAPACITY && (target.length === 0 || target[target.length - 1] === run.color);
+  if (!legal){
+    state.selected = state.tubes[idx].length ? idx : null;
+    render();
+    return;
+  }
+  state.history.push(state.tubes.map(function(t){ return t.slice(); }));
+  applyMove(state.tubes, from, to);
+  state.moves++;
+  state.selected = null;
+
+  if (isSolved(state.tubes)){
+    state.won = true;
+    if (state.level >= progress.maxUnlocked){
+      progress.maxUnlocked = state.level + 1;
+      saveProgress(progress);
+    }
+  }
+  render();
+}
+
+function undo(){
+  if (!state.history.length) return;
+  state.tubes = state.history.pop();
+  state.moves = Math.max(0, state.moves - 1);
+  state.selected = null;
+  state.won = false;
+  render();
+}
+
+render();
+})();
+</script>
+</body></html>

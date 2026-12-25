@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nöbet</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#161211;--surface:#211b18;--surface-2:#2a221e;
+  --fg:#ece3d6;--fg-dim:#a8998a;--fg-faint:#6e6058;
+  --accent:#c98a4b;--accent-dim:#8a5f37;--line:#3a2f29;--pulse:#7fae8a;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);margin:0;font-family:'Newsreader',Georgia,'Times New Roman',serif;-webkit-font-smoothing:antialiased}
+.mono{font-family:'JetBrains Mono',ui-monospace,'SF Mono',Consolas,monospace}
+#app{max-width:560px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
+
+/* --- top bar: shift clock --- */
+.ward-bar{
+  position:sticky;top:env(safe-area-inset-top,0px);z-index:5;
+  background:linear-gradient(var(--bg) 88%, transparent);
+  padding:14px 20px 10px;display:flex;align-items:baseline;justify-content:space-between;
+  border-bottom:1px solid var(--line);
+}
+.ward-bar .clock{font-size:1.05rem;letter-spacing:.04em;color:var(--pulse)}
+.ward-bar .ward{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--fg-faint)}
+
+/* --- scene --- */
+main{flex:1;padding:28px 24px 40px}
+.scene-label{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-dim);margin-bottom:14px;display:block}
+.prose{font-size:1.14rem;line-height:1.75;color:var(--fg);max-width:38em}
+.prose p{margin:0 0 1.1em}
+.prose p:last-child{margin-bottom:0}
+.prose em{color:var(--fg-dim);font-style:italic}
+.prose .title{font-style:italic;font-size:2.4rem;line-height:1.2}
+.echo{margin-top:1.4em;padding-top:1.1em;border-top:1px dashed var(--line);color:var(--fg-dim);font-size:1.02rem;font-style:italic}
+
+/* --- choices --- */
+.choices{margin-top:30px;display:flex;flex-direction:column;gap:10px}
+.choice{
+  text-align:left;background:var(--surface);border:1px solid var(--line);
+  border-radius:3px;padding:14px 16px;color:var(--fg);cursor:pointer;
+  font-family:'JetBrains Mono',monospace;font-size:.86rem;line-height:1.5;
+  position:relative;transition:border-color .15s,background .15s;
+}
+.choice:hover,.choice:focus-visible{border-color:var(--accent-dim);background:var(--surface-2);outline:none}
+.choice:active{background:var(--surface-2)}
+.choice .tag{display:block;color:var(--accent);font-size:.68rem;letter-spacing:.1em;margin-bottom:5px;text-transform:uppercase}
+
+/* --- continue --- */
+.continue{
+  margin-top:30px;background:none;border:1px solid var(--accent-dim);
+  color:var(--accent);font-family:'JetBrains Mono',monospace;font-size:.8rem;
+  letter-spacing:.08em;text-transform:uppercase;padding:12px 20px;
+  border-radius:3px;cursor:pointer;align-self:flex-start;
+}
+.continue:hover{background:rgba(201,138,75,.1)}
+
+/* --- epilogue / log --- */
+.log{margin-top:34px;padding-top:22px;border-top:1px solid var(--line)}
+.log h2{font-family:'JetBrains Mono',monospace;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--fg-faint);margin:0 0 12px;font-weight:500}
+.log ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.log li{font-family:'JetBrains Mono',monospace;font-size:.8rem;color:var(--fg-dim);padding-left:16px;position:relative;line-height:1.5}
+.log li::before{content:'—';position:absolute;left:0;color:var(--accent-dim)}
+.restart{
+  margin-top:36px;background:none;border:none;color:var(--fg-dim);
+  font-family:'JetBrains Mono',monospace;font-size:.76rem;letter-spacing:.06em;
+  text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:0;
+}
+.restart:hover{color:var(--fg)}
+
+@media (prefers-reduced-motion:no-preference){
+  .prose,.choices,.log{animation:rise .5s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+}
+</style></head><body>
+<div id="app"></div>
+
+<script>
+(function(){
+
+// ---------- story data ----------
+// three quiet inclinations a night can lean toward, never named on screen:
+// care = doğrudan, kişisel şefkat / kuralı esnetme
+// otonom = hastanın kendi sözüne, kendi gerçeğine saygı
+// sistem = yapıyı görünür kılma, süreci/işbirliğini önceleme
+var SCENES = [
+  {
+    id: 'ihsan',
+    time: '23:40',
+    ward: 'B Koridoru · Oda 4',
+    label: 'Sahne I',
+    text: [
+      'İhsan Bey uyanık. Battaniyeyi iki eliyle sıkı tutmuş, dişlerini kenetlemiş, sana bakmıyor bile — bakarsa bağıracağını biliyorsun.',
+      '<em>Kart şunu diyor:</em> son doz üç saat önce verilmiş, bir sonraki için ailesinin yazılı onayı gerekiyor. Aradığın numara üç kez çaldı, üç kez kapandı.',
+      'Koridorun sonunda nöbetçi doktorun telefonu meşgul. Saat, duvarda, hiç durmadan ilerliyor.'
+    ],
+    choices: [
+      { key:'care', tag:'Ver', text:'Onayı bekleyip acıyı uzatmayacaksın. Ekstra dozu şimdi verir, kayda "acil, sözlü onay bekleniyor" yazarsın.' },
+      { key:'otonom', tag:'Sor', text:'Ona sorarsın — bekleyebilir mi, yoksa istemiyor mu bu ağrıyı bir dakika daha taşımayı. Kararı ondan alırsın.' },
+      { key:'sistem', tag:'Yükselt', text:'Doktoru arayıp durursun, ısrar edersin. Tek başına bu kararı almayı reddedersin — sistem burada, seni bunun için var.' }
+    ],
+    echoFor: {
+      care: 'İğneyi hazırlarken elin titremiyor. İhsan Bey gözlerini kapatır, on dakika sonra nefesi yavaşlar. Kart üzerinde imzasız bir satır seni bekliyor.',
+      otonom: '"Bekleyebilirim," der, sesi kırık ama net. "Ama biri yanımda otursun." Onunla kalırsın; saat yavaş akar, ama akar.',
+      sistem: 'Yirmi dakika sonra doktor arar, sözlü onay verir. İhsan Bey o yirmi dakikayı sessizce, yalnız geçirmiştir.'
+    }
+  },
+  {
+    id: 'bedia',
+    time: '00:15',
+    ward: 'A Koridoru · Oda 11',
+    label: 'Sahne II',
+    text: [
+      'Bedia Hanım koridorda, terlikleriyle, elinde bir naylon poşet — içinde bir kazak, bir tarak.',
+      '"Kızım beni bekliyor," diyor, "gece treni kaçıyor." Dosyasında yazan şey basit ve acımasız: kızı sekiz yıl önce vefat etmiş.',
+      'Onu ikna etmen gerekmiyor. Sadece bir şey söylemen gerekiyor — doğru olan ya da işe yarayan.'
+    ],
+    choices: [
+      { key:'otonom', tag:'Gerçek', text:'"Kızınız gitti, Bedia Hanım," dersin, yumuşak ama açık. Ona yalan söylemeyi reddedersin, sonucu ne olursa olsun.' },
+      { key:'care', tag:'Eşlik', text:'"Tren biraz gecikti," dersin. Kolundan tutup onu odasına, "bekleme salonuna" götürürsün. Acısını şimdi değil, kendi zamanında yaşasın istersin.' },
+      { key:'sistem', tag:'Yönlendir', text:'Gündüz vardiyasının notuna yazarsın: "Bedia H., akşamları ajitasyon, aile iletişimi gözden geçirilmeli." Bu geceyi atlatır, yarını değiştirmeye çalışırsın.' }
+    ],
+    echoFor: {
+      otonom: 'Yüzü bir an boşalır — sonra, tuhaf bir şekilde, sakinleşir. "Biliyordum aslında," der. Seni hatırlamayacak ama bu cümleyi, belki, hatırlayacak.',
+      care: 'Yatağına oturur, poşeti göğsüne bastırır. Uyumadan önce sorar: "Tren ne zaman geliyormuş?" Cevap vermezsin. Vermene gerek kalmaz, uyur.',
+      sistem: 'Notu yazarken Bedia Hanım hâlâ koridorda, poşeti elinde bekliyor. Nihayetinde onu da odasına götürürsün — ama not, sabah, birinin işine yarayacak.'
+    }
+  },
+  {
+    id: 'kriz',
+    time: '01:30',
+    ward: 'Nöbet İstasyonu',
+    label: 'Sahne III',
+    text: [
+      'İki monitör aynı anda öter. Oda 6 ve oda 14 — ikisi de, tam o anda, seni istiyor.',
+      'Bu kattaki tek personel sensin; ikinci hemşire bu ay üç kez "hastalandı", yönetim üç kez "eleman arıyoruz" dedi.',
+      'Bir saniyen var, belki iki. İki yatak, bir çift el.'
+    ],
+    choices: [
+      { key:'sistem', tag:'Durdur', text:'İkisine de koşmak yerine, ilk kez, durursun. Nöbetçi müdürü ararsın: "Tek başıma iki kritik hastaya bakamam." Kayda geçmesini istersin.' },
+      { key:'care', tag:'Koş', text:'Sesi daha çaresiz gelen odaya koşarsın. Kararı vicdanınla verirsin, protokolle değil — biri şimdi seni daha çok istiyor.' },
+      { key:'otonom', tag:'Paylaş', text:'İki kapıyı da açık bırakır, ikisine de sesini duyurursun: "Buradayım, sırayla geliyorum, kim daha acil söyleyin." Kararı onlara bırakırsın.' }
+    ],
+    echoFor: {
+      sistem: 'Müdür sinirlenir, sonra susar. Sabah vardiya değişiminde biri bu konuşmayı duymuş olacak — ilk kez, belki, tek başına değilsin.',
+      care: 'Oda 14\'e koşarsın. Oda 6\'daki adam, sen geldiğinde, artık monitöre değil tavana bakıyordur — atlatmıştır, ama seni beklememiş gibi bakar.',
+      otonom: 'İkisi de bağırır, ikisi de bekler, ikisi de sağ çıkar geceden. Ama sabah, ikisi de birbirine sormaz kimin daha acil olduğunu — ikisi de bilir, aslında sen bilemezdin.'
+    }
+  }
+];
+
+var CLOSINGS = {
+  care: 'Sabah, gündüz vardiyası geldiğinde, kartlarında imzasız satırlar var, protokolde küçük kırıklar. Ama üç oda da sessiz — biri şükranla, biri huzurla, biri yalnızca yorgunlukla. Kimse senin adını bilmeyecek yarın; sadece geceyi hatırlayacaklar.',
+  otonom: 'Sabah, üç hasta da, kendi bildikleri gerçekle uyandı — acısını bilerek taşıyan, kızının öldüğünü bilerek, kimin daha acil olduğunu bilerek. Onlara bir şey saklamadın. Bunun bir bedeli oldu mu, bilmiyorsun; sormaya kimsenin vakti olmadı.',
+  sistem: 'Sabah, dosyanda üç not var, bir şikayet, bir kayıt talebi. Hiçbiri bu gece hiçbir şeyi değiştirmedi — ama üçü de, yarın, birinin işine yarayacak. Belki senin değil, ama bir gecenin.',
+  karma: 'Sabah, vardiya defterinde üç farklı el yazısı var gibi — hiçbiri diğerini haklı çıkarmıyor. Bazen elini uzattın, bazen gerçeği söyledin, bazen sesini yükselttin. Hiçbirini tam olarak seçmedin; hepsini, sırayla, o an neyin mümkün olduğuna göre seçtin.'
+};
+
+function fresh(){ return { i: -1, counts: { care:0, otonom:0, sistem:0 }, picks: [] }; }
+var state = fresh();
+
+function el(html){ var d=document.createElement('div'); d.innerHTML=html.trim(); return d.firstChild; }
+
+function render(){
+  var app = document.getElementById('app');
+  app.innerHTML = '';
+  if (state.i === -1){ app.appendChild(renderIntro()); return; }
+  if (state.i >= SCENES.length){ app.appendChild(renderEpilogue()); return; }
+  var scene = SCENES[state.i];
+  app.appendChild(renderBar(scene));
+  app.appendChild(renderScene(scene));
+}
+
+function renderBar(scene){
+  return el('<div class="ward-bar"><span class="clock mono">'+ scene.time +'</span><span class="ward mono">'+ scene.ward +'</span></div>');
+}
+
+function renderIntro(){
+  var wrap = el('<main></main>');
+  wrap.appendChild(el('<span class="scene-label">Bir Gece Nöbeti</span>'));
+  wrap.appendChild(el(
+    '<div class="prose">'+
+      '<p class="title">Nöbet</p>'+
+      '<p>Bu, bir bakımevinde tek bir gece vardiyası. Üç karar anı var. Doğru cevap yok — her biri, birini bir şeyden vazgeçirir.</p>'+
+      '<p>Sabah, geride bıraktığın şey bir puan değil, bir vardiya defteri olacak.</p>'+
+    '</div>'
+  ));
+  var btn = el('<button class="continue mono">Nöbete Başla</button>');
+  btn.onclick = function(){ state.i = 0; render(); };
+  wrap.appendChild(btn);
+  return wrap;
+}
+
+function renderScene(scene){
+  var wrap = el('<main></main>');
+  wrap.appendChild(el('<span class="scene-label">'+ scene.label +'</span>'));
+  var proseEl = el('<div class="prose">' + scene.text.map(function(p){ return '<p>'+p+'</p>'; }).join('') + '</div>');
+  wrap.appendChild(proseEl);
+  var choicesEl = el('<div class="choices"></div>');
+  scene.choices.forEach(function(c){
+    var b = el('<button class="choice"><span class="tag">'+ c.tag +'</span>'+ c.text +'</button>');
+    b.onclick = function(){ pick(scene, c, proseEl, choicesEl); };
+    choicesEl.appendChild(b);
+  });
+  wrap.appendChild(choicesEl);
+  return wrap;
+}
+
+function pick(scene, choice, proseEl, choicesEl){
+  state.counts[choice.key]++;
+  state.picks.push({ label: scene.label, tag: choice.tag });
+  choicesEl.remove();
+  proseEl.appendChild(el('<div class="echo">'+ scene.echoFor[choice.key] +'</div>'));
+  var btn = el('<button class="continue mono">Devam Et</button>');
+  btn.onclick = function(){ state.i++; render(); window.scrollTo(0,0); };
+  proseEl.parentElement.appendChild(btn);
+}
+
+function dominant(){
+  var c = state.counts;
+  var arr = [['care',c.care],['otonom',c.otonom],['sistem',c.sistem]];
+  arr.sort(function(a,b){ return b[1]-a[1]; });
+  if (arr[0][1] === arr[1][1]) return 'karma';
+  return arr[0][0];
+}
+
+function renderEpilogue(){
+  var wrap = el('<main></main>');
+  wrap.appendChild(el('<span class="scene-label">06:00 · Vardiya Bitti</span>'));
+  wrap.appendChild(el('<div class="prose"><p>'+ CLOSINGS[dominant()] +'</p></div>'));
+  wrap.appendChild(el('<div class="log"><h2>Vardiya Defteri</h2><ul>' +
+    state.picks.map(function(p){ return '<li>'+ p.label +' — '+ p.tag +'</li>'; }).join('') + '</ul></div>'));
+  var restart = el('<button class="restart">Baştan başla, farklı bir gece geçir →</button>');
+  restart.onclick = function(){ state = fresh(); render(); window.scrollTo(0,0); };
+  wrap.appendChild(restart);
+  return wrap;
+}
+
+render();
+})();
+</script>
+</body></html>

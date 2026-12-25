@@ -10,6 +10,9 @@ Tarayıcıda oynanan oyunların toplandığı site: https://simgetasdemir.github
 | Konuk | https://simgetasdemir.github.io/konuk/ |
 | Ravenwood Malikanesi | `ravenwood-cinayeti.html` |
 | Yıldız Avcısı | `uzay-hayatta-kalma.html` |
+| Tüp Bulmaca | `tup-bulmaca.html` |
+| Nöbet | `nobet.html` |
+| Özgürlük | `ozgurluk.html` |
 
 ## Yeni oyun eklemek
 

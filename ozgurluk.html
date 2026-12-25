@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Özgürlük</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EDEAE0; --paper-dark:#E3DFD0;
+    --ink:#1E2128; --ink-soft:#54544c;
+    --tension:#7C3131; --gold:#A9803D;
+    --rule:#c9c3b0;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --paper:#1B1C1E; --paper-dark:#232426; --ink:#EDEAE0; --ink-soft:#a9a89e;
+      --tension:#C97C7C; --gold:#D3AE73; --rule:#3a3a35;
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100%; background:var(--paper); color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+    display:flex; justify-content:center;
+  }
+  .page{ width:100%; max-width:640px; padding:56px 24px 80px; }
+  .eyebrow{ font-size:13px; color:var(--gold); margin-bottom:6px; }
+  h1{ font-family:'Lora',serif; font-weight:600; font-size:clamp(26px,5vw,36px); line-height:1.15; margin:0 0 8px; }
+  .sub{ color:var(--ink-soft); font-size:15px; margin:0 0 36px; max-width:56ch; line-height:1.5; }
+
+  .rooms{ display:flex; flex-direction:column; gap:12px; }
+  .room-btn{
+    display:flex; justify-content:space-between; align-items:center; gap:16px;
+    text-align:left; background:var(--paper-dark); border:1px solid var(--rule);
+    color:var(--ink); padding:18px 20px; border-radius:4px; cursor:pointer;
+    font-family:'Inter',sans-serif; transition:border-color .15s; width:100%;
+  }
+  .room-btn:hover{ border-color:var(--gold); }
+  .room-name{ font-family:'Lora',serif; font-size:17px; font-weight:600; }
+  .room-desc{ font-size:13.5px; color:var(--ink-soft); margin-top:3px; }
+  .room-status{ font-size:12.5px; color:var(--gold); white-space:nowrap; }
+
+  .card{ background:var(--paper-dark); border-radius:4px; padding:32px 28px; border-left:3px solid var(--tension); }
+  .scenario{ font-family:'Lora',serif; font-size:19px; line-height:1.65; font-style:italic; }
+  .choices{ margin-top:32px; display:flex; flex-direction:column; gap:14px; }
+  .choice{
+    text-align:left; background:transparent; border:1px solid var(--rule); color:var(--ink);
+    font-size:15.5px; line-height:1.5; padding:16px 18px; border-radius:3px; cursor:pointer;
+    transition:border-color .15s, background .15s; font-family:'Inter',sans-serif; width:100%;
+  }
+  .choice:hover{ border-color:var(--gold); background:rgba(169,128,61,.08); }
+  .choice b{ color:var(--gold); font-weight:600; }
+
+  .verdict-label{ font-size:13px; color:var(--tension); margin-bottom:10px; }
+  .verdict{ font-family:'Lora',serif; font-size:21px; font-weight:600; margin:0 0 16px; }
+  .analysis{ font-size:15.5px; line-height:1.7; }
+  .analysis + .analysis{ margin-top:14px; }
+  .next{
+    margin-top:32px; background:var(--tension); color:var(--paper); border:none;
+    padding:14px 22px; border-radius:3px; font-size:15px; font-weight:500; cursor:pointer;
+  }
+  .next:hover{ opacity:.9; }
+  .back{ background:none; border:none; color:var(--ink-soft); font-size:14px; cursor:pointer; padding:0; margin-bottom:24px; }
+  .back:hover{ color:var(--ink); }
+
+  .bar-row{ margin-bottom:18px; }
+  .bar-label{ display:flex; justify-content:space-between; font-size:14px; margin-bottom:6px; }
+  .bar-track{ height:8px; background:var(--rule); border-radius:4px; overflow:hidden; }
+  .bar-fill{ height:100%; background:var(--gold); border-radius:4px; transition:width .4s ease; }
+  .group-card{ margin-top:32px; padding:22px 20px; background:rgba(124,49,49,0.08); border:1px solid var(--tension); border-radius:4px; }
+  .group-title{ font-family:'Lora',serif; font-weight:600; font-size:16px; margin-bottom:6px; }
+  .group-desc{ font-size:14px; color:var(--ink-soft); line-height:1.5; }
+
+  .fs-question{ font-family:'Lora',serif; font-style:italic; font-size:18px; line-height:1.6; margin-bottom:28px; }
+  .notes{ display:flex; flex-direction:column; gap:14px; margin-bottom:28px; }
+  .note{ padding:14px 16px; background:rgba(0,0,0,0.03); border-radius:3px; font-size:14.5px; line-height:1.55; overflow-wrap:anywhere; }
+  .note-who{ font-size:12px; color:var(--ink-soft); margin-top:6px; }
+  textarea{
+    width:100%; min-height:80px; background:transparent; border:1px solid var(--rule);
+    border-radius:3px; color:var(--ink); font-family:'Inter',sans-serif; font-size:16px;
+    padding:12px 14px; resize:vertical;
+  }
+  textarea:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+</style>
+</head>
+<body>
+<div class="page" id="app"></div>
+
+<script>
+const ROOMS = [
+  {
+    id: 'bakim', name: 'Bakım / Özgürlük', desc: 'Bağımlılık ilişkisi vs. bireysel hayat planı',
+    scenario: 'Annen felç geçirdi. Tam zamanlı bakıma ihtiyacı var. Kariyerinin en önemli terfisi tam da bu ay önüne çıktı. Bakımını sen üstlenmezsen, düşük ücretli bir bakıcıya devredilecek; o bakıcının da kendi çocuğu var.',
+    choices: [
+      { key:'freedom', text:'Terfiyi kabul et.', bold:'Kendi hayatını inşa etme hakkın feda edilemez.' },
+      { key:'care', text:'Bakımı üstlen.', bold:'Bağımlı birine karşı sorumluluk her şeyden önce gelir.' },
+      { key:'chain', text:'Sorunun sende olmadığını gör.', bold:'Bu toplumsal bir bakım paylaşımı başarısızlığı.' }
+    ]
+  },
+  {
+    id: 'emek', name: 'Emek: Üretken mi, Yeniden Üretken mi?', desc: 'Ücretli iş vs. görünmez ev emeği',
+    scenario: 'Eşin evde üç çocuğa bakıyor, ev işlerini yürütüyor, hiç ücret almıyor. Sen ofiste çalışıp maaş getiriyorsun. Bir arkadaşınız "asıl ekonomiye katkı senin işinden geliyor" diyor.',
+    choices: [
+      { key:'freedom', text:'Kısmen haklı, diyorsun.', bold:'Piyasada fiyatlanan emek, ekonominin ölçülebilir parçasıdır.' },
+      { key:'care', text:'İtiraz ediyorsun.', bold:'Eşinin emeği olmadan senin ücretli emeğin bile mümkün olmazdı.' },
+      { key:'chain', text:'Soruyu yanlış buluyorsun.', bold:'"Hangisi asıl" sorusu, ikisini de aynı sistemin ürettiğini gizler.' }
+    ]
+  },
+  {
+    id: 'adalet', name: 'Adalet: Dağıtım mı, Tanınma mı?', desc: 'Kaynak paylaşımı vs. saygı ve görünürlük',
+    scenario: 'Bir şirket, düşük ücretli temizlik personeline zam yapmak yerine "Ayın Çalışanı" panosunda fotoğraflarını asıp teşekkür töreni düzenliyor. Personel bölünüyor.',
+    choices: [
+      { key:'freedom', text:'Törenin bir değeri var, diyorsun.', bold:'Bireysel tanınma, insanın kendi seçimiyle anlam bulduğu bir şey.' },
+      { key:'care', text:'Yetersiz ama iyi niyetli, diyorsun.', bold:'Görünür olmak, bakımı üstlenen herkes için gerçek bir ihtiyaç.' },
+      { key:'chain', text:'Bunu bir yer değiştirme olarak görüyorsun.', bold:'Tanınma, maddi yeniden dağıtımın yerine ikame edilemez.' }
+    ]
+  },
+  {
+    id: 'beden-zihin', name: 'Duyu / Akıl (Kant)', desc: 'Duyusal deneyim vs. aklın kategorileri — bilgi nereden gelir',
+    scenario: 'Bir mahkemede tanık "onu suç mahallinde gözlerimle gördüm" diyor. Savunma avukatı itiraz ediyor: "Göz yanılır, ışık aldatır, hafıza bozulur — güvenilir olan mantıksal çıkarımdır, kanıtların tutarlı açıklamasıdır." Jüri hangisine inanacağını bilemiyor.',
+    choices: [
+      { key:'freedom', text:'Mantıksal çıkarıma güveniyorsun.', bold:'Duyular aldatabilir; gerçek bilgi, aklın kendi kurallarıyla düzenlediği çıkarımdan gelir.' },
+      { key:'care', text:'Doğrudan tanıklığa güveniyorsun.', bold:'Akıl kendiliğinden hiçbir şey bilemez; önce bir şey tarafından etkilenmeden düşünce boşta kalır.' },
+      { key:'chain', text:'İkisine de tek başına güvenmiyorsun.', bold:'Kavramsız duyular kördür, duyusuz kavramlar boştur — bilgi ancak ikisinin birlikte çalışmasıyla mümkün.' }
+    ]
+  }
+];
+
+const VERDICTS = {
+  freedom: { label:'Liberal özerklik', note:'Bireyin kendi hayat planını önceler.' },
+  care: { label:'Bakım etiği', note:'Bağımlılık ilişkilerini ve sorumluluğu önceler.' },
+  chain: { label:'Yapısal / sosyal yeniden üretim', note:'Bireysel seçimi sistemik bir zincirin parçası olarak okur.' }
+};
+
+const ANALYSIS = {
+  bakim: {
+    freedom: 'Bu seçim bir şeyi gizler: bakım ortadan kalkmadı, sadece görünmez hale geldi.',
+    care: 'Dikkat: bu çerçeve bakımı "doğal" bir görevmiş gibi doğallaştırma riski taşır.',
+    chain: 'En dürüst ama en rahatsız edici konum — bireysel bir çözüm sunmaz, yeniden dağıtım talep eder.'
+  },
+  emek: {
+    freedom: 'Bu, emeğin değerini piyasa fiyatına indirger — ücretsiz emek görünmez kalır.',
+    care: 'Sosyal yeniden üretim teorisinin (Bhattacharya) temel önermesi: üretim, yeniden üretim olmadan mümkün değil.',
+    chain: 'Soruyu reddetmek, "hangi emek asıl" tartışmasının kendisinin ideolojik olduğunu görmektir.'
+  },
+  adalet: {
+    freedom: 'Tanınmayı bireysel bir tatmin meselesine indirger, yapısal eşitsizliği görmez.',
+    care: 'Görünürlüğün gerçek bir ihtiyaç olduğunu kabul eder ama yetersizliğini de görür.',
+    chain: 'Fraser\'ın kendi uyarısı: tanınma politikaları dağıtım politikalarının yerine geçtiğinde eşitsizlik derinleşir.'
+  },
+  'beden-zihin': {
+    freedom: 'Rasyonalist gelenek (Descartes, Leibniz) — aklın kendi başına dünyayı bilebileceğini varsayar, ama deneyimden kopma riski taşır: Kant\'ın deyişiyle "içeriksiz kavramlar boştur."',
+    care: 'Empirist gelenek (Locke, Hume) — bilginin duyulardan geldiğini savunur, ama düzenleyici bir akıl olmadan deneyimin kendisinin de anlamsız kalacağını gözden kaçırır: "kavramsız sezgiler kördür."',
+    chain: 'Kant\'ın kendi çözümü (transandantal sentez) — duyu ile kavramın ayrılmaz biçimde birlikte çalıştığını savunur; ne saf akıl ne saf duyu tek başına bilgi üretebilir.'
+  }
+};
+
+const FREEDOM_SPACE = {
+  question: 'Dört gerilimi de geçtin. Şimdi sor kendine: bunlardan hangisi seni gerçekten sıkıştırdı — ve o sıkışmadan çıkan yerde özgürlük neye benziyordu?',
+  seed: [
+    { text:'Bakım odası beni en çok sıkıştırdı. Özgürlük, "hayır" diyebilmek değil, kimin "hayır" diyebildiğini görmekmiş meğer.', who:'örnek not' },
+    { text:'Emek odasında fark ettim: özgür olduğumu sandığım an, aslında birinin görünmez emeğiyle satın alınmıştı.', who:'örnek not' },
+    { text:'Adalet odası beni sarstı. Özgürlük bana göre görünür olmaktan çok, artık hesap vermek zorunda kalmamakmış.', who:'örnek not' }
+  ]
+};
+const CONSEQUENCE = {
+  'beden-zihin': {
+    freedom: { text: 'Jüri, mantıksal çıkarım zincirine güvenerek suçlu kararı veriyor. Ama zincirin bir halkası — sanığın "motivasyonu vardı" varsayımı — hiç test edilmedi. Karar kesin görünüyor, temeli değil.', meter: 45 },
+    care: { text: 'Jüri, tanığın "gözlerimle gördüm" ifadesine güvenerek suçlu kararı veriyor. Yıllar sonra kamera kaydı çıkıyor: tanık aslında başka birini görmüş. Duygusal kesinlik doğru çıkmadı.', meter: 35 },
+    chain: { text: 'Jüri ne tek başına tanıklığa ne tek başına çıkarıma güveniyor — ikisinin kesiştiği noktayı arıyor. Karar daha yavaş çıkıyor, ama hem tanıklıkla hem fiziksel kanıtla doğrulanmış oluyor.', meter: 88 }
+  }
+};
+
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+let userNotes = [];
+try { userNotes = JSON.parse(localStorage.getItem('ozgurluk_notes') || '[]'); } catch(e){ userNotes = []; }
+
+let state = { screen:'hub', roomIndex:null, completed:{}, scores:{freedom:0,care:0,chain:0} };
+
+function render(){
+  const app = document.getElementById('app');
+  if(state.screen === 'hub') app.innerHTML = renderHub();
+  else if(state.screen === 'room') app.innerHTML = renderRoom(ROOMS[state.roomIndex]);
+  else if(state.screen === 'result') app.innerHTML = renderResult();
+  else if(state.screen === 'profile') app.innerHTML = renderProfile();
+  else if(state.screen === 'freespace') app.innerHTML = renderFreespace();
+  attachHandlers();
+}
+
+function renderHub(){
+  const doneCount = Object.keys(state.completed).length;
+  const allDone = doneCount === ROOMS.length;
+  return `
+    <div class="eyebrow">Özgürlük · bir diyalektik yolculuk</div>
+    <h1>Özgürlük</h1>
+    <p class="sub">Dört oda, dört ayrı felsefi çatışma. Hepsini geçtiğinde, tartışmanın bittiği değil — özgürlüğün gerçekten sınandığı yer olan Özgürlük Alanı'na ulaşırsın.</p>
+    <div class="rooms">
+      ${ROOMS.map((r,i) => `
+        <button class="room-btn" data-room="${i}">
+          <span>
+            <span class="room-name">${r.name}</span>
+            <div class="room-desc">${r.desc}</div>
+          </span>
+          <span class="room-status">${state.completed[r.id] ? '✓ tamamlandı' : 'gir →'}</span>
+        </button>
+      `).join('')}
+    </div>
+    ${doneCount > 0 ? `<button class="next" id="see-profile" style="margin-top:28px;">Profilini gör (${doneCount}/${ROOMS.length})</button>` : ''}
+    ${allDone ? `<button class="next" id="see-freespace" style="margin-top:14px;background:var(--gold);">Özgürlük Alanına gir →</button>` : ''}
+  `;
+}
+
+function renderRoom(room){
+  return `
+    <button class="back" data-back="hub">← Odalar</button>
+    <div class="eyebrow">${room.name}</div>
+    <div class="card">
+      <p class="scenario">${room.scenario}</p>
+      <div class="choices">
+        ${room.choices.map(c => `<button class="choice" data-key="${c.key}"><b>${c.text}</b> ${c.bold}</button>`).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderResult(){
+  const room = ROOMS[state.roomIndex];
+  const key = state.completed[room.id];
+  const v = VERDICTS[key];
+  const cq = CONSEQUENCE[room.id] ? CONSEQUENCE[room.id][key] : null;
+  return `
+    <button class="back" data-back="hub">← Odalar</button>
+    <div class="eyebrow">${room.name}</div>
+    <div class="card">
+      ${cq ? `
+        <div class="verdict-label">Ne oldu</div>
+        <p class="analysis" style="font-size:16.5px;">${cq.text}</p>
+        <div class="bar-row" style="margin-top:20px;">
+          <div class="bar-label"><span>Hükmün güvenilirliği</span><span>${cq.meter}%</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${cq.meter}%"></div></div>
+        </div>
+        <div style="margin-top:24px; padding-top:18px; border-top:1px solid var(--rule);">
+      ` : ''}
+      <div class="verdict-label">${cq ? 'Felsefi not' : 'Bu odadaki konumun'}</div>
+      <p class="verdict" style="${cq ? 'font-size:16px;' : ''}">${v.label}</p>
+      <p class="analysis">${v.note}</p>
+      <p class="analysis">${ANALYSIS[room.id][key]}</p>
+      ${cq ? '</div>' : ''}
+      <button class="next" data-back="hub" style="background:transparent;color:var(--ink-soft);border:1px solid var(--rule);margin-top:24px;">Odalara dön</button>
+    </div>
+  `;
+}
+
+function renderFreespace(){
+  return `
+    <button class="back" data-back="hub">← Odalar</button>
+    <div class="eyebrow">Özgürlük Alanı</div>
+    <div class="card" style="border-left-color:var(--gold);">
+      <p class="fs-question">${FREEDOM_SPACE.question}</p>
+      <div class="notes">
+        ${FREEDOM_SPACE.seed.concat(userNotes).map(n => `<div class="note">${esc(n.text)}<div class="note-who">— ${esc(n.who)}</div></div>`).join('')}
+      </div>
+      <textarea id="fs-input" aria-label="Notun" placeholder="Notunu bırak (yalnızca bu tarayıcıda saklanır)"></textarea>
+      <button class="next" id="fs-submit">Bırak</button>
+    </div>
+  `;
+}
+
+function renderProfile(){
+  const total = state.scores.freedom + state.scores.care + state.scores.chain || 1;
+  const pct = k => Math.round(state.scores[k]/total*100);
+  const sorted = Object.entries(state.scores).sort((a,b)=>b[1]-a[1]);
+  const top = sorted[0][0], bottom = sorted[sorted.length-1][0];
+  return `
+    <button class="back" data-back="hub">← Odalar</button>
+    <div class="eyebrow">Profil</div>
+    <h1>Özgürlüğe giden haritan</h1>
+    <div class="card">
+      ${['freedom','care','chain'].map(k => `
+        <div class="bar-row">
+          <div class="bar-label"><span>${VERDICTS[k].label}</span><span>${pct(k)}%</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct(k)}%"></div></div>
+        </div>
+      `).join('')}
+      <div class="group-card">
+        <div class="group-title">Sana önerilen okuma odası</div>
+        <div class="group-desc">
+          En güçlü eğilimin <b>${VERDICTS[top].label}</b>. Seni gerçekten zorlayacak bir grup için,
+          ağırlıklı olarak <b>${VERDICTS[bottom].label}</b> eğilimindeki okuyucularla bir araya gel —
+          rahat bir yankı odası değil, gerçek bir tartışma.
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function attachHandlers(){
+  document.querySelectorAll('[data-room]').forEach(b => b.addEventListener('click', () => {
+    state.roomIndex = +b.dataset.room; state.screen = 'room'; render();
+  }));
+  document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => {
+    state.screen = b.dataset.back; render();
+  }));
+  const seeProfile = document.getElementById('see-profile');
+  if(seeProfile) seeProfile.addEventListener('click', () => { state.screen='profile'; render(); });
+  const seeFreespace = document.getElementById('see-freespace');
+  if(seeFreespace) seeFreespace.addEventListener('click', () => { state.screen='freespace'; render(); });
+  const fsSubmit = document.getElementById('fs-submit');
+  if(fsSubmit) fsSubmit.addEventListener('click', () => {
+    const text = document.getElementById('fs-input').value.trim();
+    if(!text) return;
+    userNotes.push({ text, who:'sen' });
+    try { localStorage.setItem('ozgurluk_notes', JSON.stringify(userNotes)); } catch(e){}
+    render();
+  });
+  document.querySelectorAll('.choice').forEach(b => b.addEventListener('click', () => {
+    const room = ROOMS[state.roomIndex];
+    const key = b.dataset.key;
+    const old = state.completed[room.id];
+    if(old) state.scores[old]--;
+    state.scores[key]++;
+    state.completed[room.id] = key;
+    state.screen = 'result'; render();
+  }));
+}
+
+render();
+</script>
+</body>
+</html>
