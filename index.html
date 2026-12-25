@@ -1,301 +1,65 @@
 <!DOCTYPE html>
-<html lang="tr">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<html lang="tr"><head><meta charset="utf-8">
 <title>Oyun Laboratuvarı</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="claude:search" content="Oyun Laboratuvarı, tarayıcıda oynanan altı oyunu toplayan oyun sitesi: Boğaz yarışı, tavla, Petalpop, Konuk, Ravenwood Malikanesi ve Yıldız Avcısı. Ziyaretçi bir kapağa tıklayıp oyunu açar ya da rastgele bir oyun seçtirir. Sarı zemin üstünde büyük oyun görüntüleri. A browser game portal, game collection page.">
+<meta name="description" content="Tarayıcıda açılan altı oyun: araba yarışı, tavla, eşleştirme bulmacaları, cinayet gizemi ve uzay savaşı.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:title" content="Oyun Laboratuvarı"><meta property="og:description" content="Tarayıcıda açılan altı oyun."><meta property="og:image" content="https://simgetasdemir.github.io/MyGames/kapak/bogaz.jpg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Saira:wght@400;600&display=swap">
 <style>
-  :root {
-    --bg: #090c12;
-    --panel: #11151f;
-    --panel-border: #1f2635;
-    --text: #cbd5e1;
-    --text-dim: #64748b;
-    --cyan: #22d3ee;
-    --amber: #fbbf24;
-    --green: #4ade80;
-  }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    background: var(--bg);
-    background-image:
-      radial-gradient(circle at 15% 10%, rgba(34,211,238,0.06), transparent 40%),
-      radial-gradient(circle at 85% 90%, rgba(251,191,36,0.05), transparent 40%);
-    color: var(--text);
-    font-family: 'Inter', sans-serif;
-    min-height: 100vh;
-    padding: 48px 24px 80px;
-  }
-  .wrap { max-width: 980px; margin: 0 auto; }
+:root{color-scheme:light;--sari:#ffc61a;--ink:#14222b;--deniz:#0d3440;--kirmizi:#d8322a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sari);color:var(--ink);font:400 17px/1.5 Saira,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,.btn{font-family:"Saira Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0}
+a{color:inherit}img{display:block;width:100%;height:auto;object-fit:cover}
+.wrap{max-width:1240px;margin:auto;padding-inline:max(5vw,16px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border:0;border-radius:8px;font-size:23px;text-decoration:none;cursor:pointer}
+:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
 
-  /* --- terminal boot header --- */
-  .boot {
-    font-family: 'Space Mono', monospace;
-    color: var(--green);
-    font-size: 13px;
-    line-height: 1.7;
-    margin-bottom: 40px;
-    min-height: 90px;
-  }
-  .boot .cursor {
-    display: inline-block;
-    width: 8px;
-    height: 14px;
-    background: var(--green);
-    animation: blink 1s steps(1) infinite;
-    vertical-align: middle;
-    margin-left: 2px;
-  }
-  @keyframes blink { 50% { opacity: 0; } }
-
-  header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    flex-wrap: wrap;
-    gap: 16px;
-    border-bottom: 1px solid var(--panel-border);
-    padding-bottom: 24px;
-    margin-bottom: 40px;
-  }
-  h1 {
-    font-family: 'Space Mono', monospace;
-    font-size: clamp(28px, 5vw, 42px);
-    font-weight: 700;
-    letter-spacing: -0.5px;
-    color: #f1f5f9;
-  }
-  h1 span { color: var(--cyan); }
-  .status-line {
-    font-family: 'Space Mono', monospace;
-    font-size: 12px;
-    color: var(--text-dim);
-  }
-  .status-line .dot {
-    display: inline-block;
-    width: 7px; height: 7px;
-    border-radius: 50%;
-    background: var(--green);
-    box-shadow: 0 0 8px var(--green);
-    margin-right: 6px;
-  }
-
-  .section-label {
-    font-family: 'Space Mono', monospace;
-    font-size: 12px;
-    color: var(--text-dim);
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    margin-bottom: 16px;
-  }
-
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 18px;
-    margin-bottom: 48px;
-  }
-
-  .card {
-    background: linear-gradient(180deg, var(--panel), #0d1119);
-    border: 1px solid var(--panel-border);
-    border-radius: 10px;
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    text-decoration: none;
-    color: inherit;
-    position: relative;
-    overflow: hidden;
-    transition: border-color 0.2s ease, transform 0.2s ease;
-  }
-  .card::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 2px;
-    background: linear-gradient(90deg, var(--accent, var(--cyan)), transparent);
-    opacity: 0.8;
-  }
-  .card:hover {
-    border-color: var(--accent, var(--cyan));
-    transform: translateY(-3px);
-  }
-  .card-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-  }
-  .card-id {
-    font-family: 'Space Mono', monospace;
-    font-size: 11px;
-    color: var(--text-dim);
-  }
-  .card-status {
-    font-family: 'Space Mono', monospace;
-    font-size: 10px;
-    letter-spacing: 1px;
-    padding: 3px 8px;
-    border-radius: 4px;
-    background: rgba(74,222,128,0.1);
-    color: var(--green);
-    border: 1px solid rgba(74,222,128,0.3);
-  }
-  .card-icon {
-    font-size: 30px;
-    line-height: 1;
-  }
-  .card-title {
-    font-family: 'Space Mono', monospace;
-    font-size: 18px;
-    font-weight: 700;
-    color: #f1f5f9;
-  }
-  .card-desc {
-    font-size: 13px;
-    color: var(--text-dim);
-    line-height: 1.5;
-    flex: 1;
-  }
-  .card-tags {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-  .tag {
-    font-size: 10px;
-    font-family: 'Space Mono', monospace;
-    color: var(--accent, var(--cyan));
-    border: 1px solid currentColor;
-    padding: 2px 7px;
-    border-radius: 20px;
-    opacity: 0.85;
-  }
-  .card-play {
-    margin-top: 4px;
-    font-family: 'Space Mono', monospace;
-    font-size: 12px;
-    color: var(--accent, var(--cyan));
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .card-play::after { content: '→'; transition: transform 0.2s ease; }
-  .card:hover .card-play::after { transform: translateX(4px); }
-
-  /* empty slot */
-  .card.empty {
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    border-style: dashed;
-    color: var(--text-dim);
-    cursor: default;
-  }
-  .card.empty:hover { transform: none; border-color: var(--panel-border); }
-  .card.empty .card-icon { opacity: 0.3; }
-
-  footer {
-    font-family: 'Space Mono', monospace;
-    font-size: 11px;
-    color: var(--text-dim);
-    text-align: center;
-    padding-top: 24px;
-    border-top: 1px solid var(--panel-border);
-  }
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-block:18px}
+.top h1{font-size:clamp(32px,5vw,52px)}#rast{background:var(--ink);color:#fff}
+.hero{position:relative;display:block;color:#fff;text-decoration:none;background:var(--deniz)}
+.hero img{height:min(66vh,620px)}
+.hero .alt{background:var(--deniz)}
+.hero .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 32px;padding-block:20px}
+.hero h2{font-size:clamp(34px,5vw,50px)}.hero p{margin:4px 0 0;max-width:56ch}.hero .btn{background:var(--sari);color:var(--ink)}
+.hero:focus-visible{outline-offset:-6px;outline-color:#fff}
 </style>
-</head>
-<body>
-<div class="wrap">
+<header class="wrap top"><h1>Oyun Laboratuvarı</h1><button class="btn" id="rast" type="button">Bana bir oyun seç</button></header>
+<main>
+<a class="hero oyun" href="https://simgetasdemir.github.io/bogaz-yarisi/">
+ <img src="kapak/bogaz.jpg" width="1600" height="900" alt="Kırmızı yarış arabası gün batımında Boğaz köprüsüne giriyor">
+ <div class="alt"><div class="wrap"><div><h2>Boğaz yarışı</h2><p>İki köprüden geçen pistte beş rakiple üç tur. Taksilerin arasından sıyrıl, drift atıp nitronu doldur. Tek kişilik, bilgisayarda ve telefonda.</p></div><span class="btn">Yarışa gir</span></div></div>
+</a>
 
-  <div class="boot" id="boot"></div>
-
-  <header>
-    <h1>OYUN<span>_</span>LABORATUVARI</h1>
-    <div class="status-line"><span class="dot"></span>SİSTEM AKTİF — <span id="gameCount">1</span> MODÜL YÜKLÜ</div>
-  </header>
-
-  <div class="section-label">// Modüller</div>
-  <div class="grid" id="gameGrid"></div>
-
-  <footer>
-    ARŞİV — yeni bir oyun eklemek için gameGrid dizisine yeni bir kayıt ekle
-  </footer>
+<style>
+#liste{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:40px 24px;padding-block:44px 60px}
+#liste a{grid-column:span 2;text-decoration:none;display:block;border-radius:10px}
+#liste a:nth-child(-n+2){grid-column:span 3}
+#liste img{aspect-ratio:16/10;border-radius:10px;transition:transform .2s}
+#liste a:hover img{transform:translateY(-5px)}
+#liste h2{font-size:32px;margin:14px 0 4px}#liste a:hover h2{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
+#liste p{margin:0}#liste .kim{font-weight:600;margin-top:6px}
+@media(max-width:820px){#liste a,#liste a:nth-child(-n+2){grid-column:span 3}}
+@media(max-width:560px){#liste a,#liste a:nth-child(-n+2){grid-column:1/-1}.hero img{height:52vw}#rast{width:100%}}
+</style>
+<div class="wrap" id="liste">
+ <a class="oyun" href="https://www.gammonist.io/"><img src="kapak/tavla.jpg" width="1100" height="688" alt="Yeşil çuhalı tavla tahtası, zarlar ve pullar"><h2>Tavla</h2><p>Gerçek rakiple eşleş, arkadaşını linkle çağır ya da bilgisayara karşı çalış.</p><p class="kim">1 veya 2 kişi, bilgisayar ve telefon</p></a>
+ <a class="oyun" href="https://simgetasdemir.github.io/simgenin-bahcesi/"><img src="kapak/petal.jpg" width="1100" height="625" alt="Çiçekli bahçede çatısı dökülmüş taş ev"><h2>Petalpop</h2><p>Nevin Nine'nin taş evini eşleştirme bulmacaları çözerek yenile, bahçeyi şenliğe hazırla.</p><p class="kim">Tek kişi, bilgisayar ve telefon</p></a>
+ <a class="oyun" href="https://simgetasdemir.github.io/konuk/"><img src="kapak/konuk.jpg" width="1000" height="625" alt="Otel lobisi, iki konuk, iki kedi ve bulmaca taşları"><h2>Konuk</h2><p>Ayvalık'ta küçük bir otelin sahibisin. Taşları eşleştir, konukların gönlünü hoş tut.</p><p class="kim">Tek kişi, bilgisayar ve telefon</p></a>
+ <a class="oyun" href="https://simgetasdemir.github.io/MyGames/ravenwood-cinayeti.html"><img src="kapak/raven.jpg" width="1000" height="625" alt="Karanlık malikane planı ve dedektif not defteri"><h2>Ravenwood Malikanesi</h2><p>Kim, hangi silahla, hangi odada? İpuçlarını topla, herkesten önce suçla.</p><p class="kim">3 ile 6 kişi, tek cihazda sırayla</p></a>
+ <a class="oyun" href="https://simgetasdemir.github.io/MyGames/uzay-hayatta-kalma.html"><img src="kapak/uzay.jpg" width="1000" height="625" alt="Uzayda düşmanlarla çevrili küçük gemi"><h2>Yıldız Avcısı</h2><p>Dalga dalga gelen düşmanlara diren, seviye atla, gemini güçlendir.</p><p class="kim">Tek kişi, klavye ve fare gerekir</p></a>
 </div>
-
+</main>
+<style>footer{background:var(--ink);color:#fff}footer .wrap{padding-block:26px}footer p{margin:0}</style>
+<footer><div class="wrap"><p>Oyunların hepsi tarayıcıda açılır, indirme yok.</p></div></footer>
 <script>
-// Buraya yeni oyun eklemek çok kolay: her oyun bir obje.
-// href: oyun dosyasının yolu (aynı klasörde olmalı)
-// accent: kart rengi (cyan / amber / green gibi CSS değişkeni adı ya da hex)
-const games = [
-  {
-    id: '01',
-    icon: '🚀',
-    title: 'YILDIZ AVCISI',
-    desc: 'Uzay temalı hayatta kalma oyunu. Dalga dalga gelen düşmanlara karşı gemini yönet, seviye atla, güçlen.',
-    tags: ['aksiyon', 'hayatta kalma', 'uzay'],
-    href: 'uzay-hayatta-kalma.html',
-    accent: '#22d3ee'
-  }
-  // { id: '02', icon: '🧩', title: 'YENİ OYUN', desc: '...', tags: [], href: 'dosya.html', accent: '#fbbf24' },
-];
-
-const grid = document.getElementById('gameGrid');
-document.getElementById('gameCount').textContent = games.length;
-
-games.forEach(g => {
-  const a = document.createElement('a');
-  a.className = 'card';
-  a.href = g.href;
-  a.style.setProperty('--accent', g.accent || '#22d3ee');
-  a.innerHTML = `
-    <div class="card-top">
-      <span class="card-id">MOD-${g.id}</span>
-      <span class="card-status">● ÇALIŞIYOR</span>
-    </div>
-    <div class="card-icon">${g.icon}</div>
-    <div class="card-title">${g.title}</div>
-    <div class="card-desc">${g.desc}</div>
-    <div class="card-tags">${g.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
-    <div class="card-play">OYNA</div>
-  `;
-  grid.appendChild(a);
-});
-
-// boş yuva kartı (gelecekte eklenecek oyun için ipucu)
-const empty = document.createElement('div');
-empty.className = 'card empty';
-empty.innerHTML = `<div class="card-icon">+</div><div class="card-desc">Sıradaki oyun burada görünecek</div>`;
-grid.appendChild(empty);
-
-// --- terminal boot animasyonu ---
-const bootLines = [
-  'SİSTEM BAŞLATILIYOR...',
-  `MODÜLLER TARANIYOR... ${games.length} OYUN BULUNDU`,
-  'HAZIR.'
-];
-const bootEl = document.getElementById('boot');
-let lineIdx = 0, charIdx = 0;
-function typeBoot() {
-  if (lineIdx >= bootLines.length) {
-    bootEl.innerHTML += '<span class="cursor"></span>';
-    return;
-  }
-  const line = bootLines[lineIdx];
-  if (charIdx <= line.length) {
-    bootEl.innerHTML = bootLines.slice(0, lineIdx).map(l => l + '<br>').join('') + line.slice(0, charIdx);
-    charIdx++;
-    setTimeout(typeBoot, 18);
-  } else {
-    lineIdx++;
-    charIdx = 0;
-    setTimeout(typeBoot, 200);
-  }
+{
+const oyunlar=[...document.querySelectorAll('.oyun')],b=document.getElementById('rast');let son=-1;
+b.onclick=()=>{let i;do i=Math.floor(Math.random()*oyunlar.length);while(i===son);son=i;const o=oyunlar[i];o.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});o.focus({preventScroll:true});b.textContent='Başka seç'};
 }
-typeBoot();
 </script>
-</body>
-</html>
+</body></html>
